@@ -247,10 +247,12 @@ mtime "sqlite3.install.time" "${start}"
 source "$BIN_DIR/steps/pip-install"
 mtime "pip.install.time" "${start}"
 
+if false ; then
 # Support for NLTK corpora.
 (( start=$(nowms) ))
 sub_env "$BIN_DIR/steps/nltk"
 mtime "nltk.download.time" "${start}"
+fi
 
 # Support for editable installations. Here, we are copying pip–created src directory,
 # and copying it into the proper place (the logical place to do this was early, but it must be done here).
