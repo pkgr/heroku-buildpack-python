@@ -294,22 +294,22 @@ set_default_env PYTHONPATH "\$HOME"
 
 # Python expects to be in /app, if at runtime, it is not, set
 # up symlinks… this can occur when the subdir buildpack is used.
-cat <<EOT >> "$PROFILE_PATH"
-if [[ \$HOME != "/app" ]]; then
-    mkdir -p /app/.heroku
-    ln -nsf "\$HOME/.heroku/python" /app/.heroku/python
-    ln -nsf "\$HOME/.heroku/vendor" /app/.heroku/vendor
-fi
-EOT
+# cat <<EOT >> "$PROFILE_PATH"
+# if [[ \$HOME != "/app" ]]; then
+#     mkdir -p /app/.heroku
+#     ln -nsf "\$HOME/.heroku/python" /app/.heroku/python
+#     ln -nsf "\$HOME/.heroku/vendor" /app/.heroku/vendor
+# fi
+# EOT
 
 # At runtime, rewrite paths in editable package .egg-link, .pth and finder files from the build time paths
 # (such as `/tmp/build_<hash>`) back to `/app`. This is not done during the build itself, since later
 # buildpacks still need the build time paths.
-if [[ "${BUILD_DIR}" != "/app" ]]; then
-  cat <<EOT >> "$PROFILE_PATH"
-find .heroku/python/lib/python*/site-packages/ -type f -and \( -name '*.egg-link' -or -name '*.pth' -or -name '__editable___*_finder.py' \) -exec sed -i -e 's#${BUILD_DIR}#/app#' {} \+
-EOT
-fi
+# if [[ "${BUILD_DIR}" != "/app" ]]; then
+#   cat <<EOT >> "$PROFILE_PATH"
+# find .heroku/python/lib/python*/site-packages/ -type f -and \( -name '*.egg-link' -or -name '*.pth' -or -name '__editable___*_finder.py' \) -exec sed -i -e 's#${BUILD_DIR}#/app#' {} \+
+# EOT
+# fi
 
 # Install sane-default script for $WEB_CONCURRENCY and $FORWARDED_ALLOW_IPS.
 cp "$ROOT_DIR/vendor/WEB_CONCURRENCY.sh" "$WEB_CONCURRENCY_PROFILE_PATH"
