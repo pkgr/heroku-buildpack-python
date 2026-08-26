@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Request locally compiled Python runtimes through `BUILDCURL_URL` instead of the hosted Barebuild SSH compiler.
+- Default to `https://buildcurl.com` when no local compiler URL is provided, preserving compatibility with released pkgr actions.
 
 ## v221 (2022-10-12)
 
