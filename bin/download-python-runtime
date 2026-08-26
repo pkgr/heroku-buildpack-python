@@ -5,10 +5,10 @@ runtime="${1:?runtime is required}"
 destination="${2:?destination is required}"
 prefix="${3:?prefix is required}"
 
-: "${BUILDCURL_URL:?BUILDCURL_URL is required}"
+buildcurl_url="${BUILDCURL_URL:-https://buildcurl.com}"
 
 curl --get --fail --location --silent --show-error \
-  "$BUILDCURL_URL" \
+  "$buildcurl_url" \
   --data-urlencode "recipe=python" \
   --data-urlencode "version=${runtime#python-}" \
   --data-urlencode "target=$(cat /etc/version)" \

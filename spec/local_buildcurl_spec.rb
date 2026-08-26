@@ -59,17 +59,49 @@ RSpec.describe 'local Python runtime downloads' do
     end
   end
 
-  it 'fails without BUILDCURL_URL' do
-    _stdout, stderr, status = Open3.capture3(
-      { 'BUILDCURL_URL' => nil },
-      downloader,
-      'python-3.10.8',
-      Dir.tmpdir,
-      '/app/.heroku/python'
-    )
+  it 'uses the hosted compiler when BUILDCURL_URL is not set' do
+    Dir.mktmpdir do |directory|
+      fake_bin = File.join(directory, 'bin')
+      source = File.join(directory, 'source')
+      destination = File.join(directory, 'destination')
+      archive = File.join(directory, 'runtime.tgz')
+      arguments = File.join(directory, 'curl-arguments')
+      FileUtils.mkdir_p([fake_bin, source, destination])
+      File.write(File.join(source, 'python'), 'hosted runtime')
+      system('tar', 'czf', archive, '-C', source, '.', exception: true)
 
-    expect(status).not_to be_success
-    expect(stderr).to include('BUILDCURL_URL is required')
+      File.write(File.join(fake_bin, 'curl'), <<~SH)
+        #!/usr/bin/env bash
+        printf '%s\n' "$@" > "$CURL_ARGUMENTS"
+        /bin/cat "$CURL_ARCHIVE"
+      SH
+      File.write(File.join(fake_bin, 'cat'), <<~SH)
+        #!/usr/bin/env bash
+        if [[ "$1" == "/etc/version" ]]; then
+          echo ubuntu:24.04
+        else
+          exec /bin/cat "$@"
+        fi
+      SH
+      FileUtils.chmod(0o755, [File.join(fake_bin, 'curl'), File.join(fake_bin, 'cat')])
+
+      _stdout, stderr, status = Open3.capture3(
+        {
+          'BUILDCURL_URL' => nil,
+          'CURL_ARGUMENTS' => arguments,
+          'CURL_ARCHIVE' => archive,
+          'PATH' => "#{fake_bin}:#{ENV.fetch('PATH')}"
+        },
+        downloader,
+        'python-3.10.8',
+        destination,
+        '/app/.heroku/python'
+      )
+
+      expect(status).to be_success, stderr
+      expect(File.read(File.join(destination, 'python'))).to eq('hosted runtime')
+      expect(File.readlines(arguments, chomp: true)).to include('https://buildcurl.com')
+    end
   end
 
   it 'propagates download failures without retrying' do
