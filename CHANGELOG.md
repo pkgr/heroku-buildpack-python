@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Request locally compiled Python runtimes through `BUILDCURL_URL` instead of the hosted Barebuild SSH compiler.
 
 ## v221 (2022-10-12)
 

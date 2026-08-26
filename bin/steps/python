@@ -8,15 +8,6 @@
 runtime-fixer runtime.txt || true
 PYTHON_VERSION=$(cat runtime.txt)
 
-# The location of the pre-compiled python binary.
-PYTHON_URL="${S3_BASE_URL}/${STACK}/runtimes/${PYTHON_VERSION}.tar.gz"
-
-# if ! curl --output /dev/null --silent --head --fail --retry 3 --retry-connrefused --connect-timeout 5 "${PYTHON_URL}"; then
-#   puts-warn "Requested runtime '${PYTHON_VERSION}' is not available for this stack (${STACK})."
-#   puts-warn "For supported versions, see: https://devcenter.heroku.com/articles/python-support"
-#   exit 1
-# fi
-
 function eol_python_version_error() {
   local major_version="${1}"
   local eol_date="${2}"
@@ -156,9 +147,10 @@ else
   # Prepare destination directory.
   mkdir -p .heroku/python
 
-  if ! ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-    barebuild.com compile python --version="${PYTHON_VERSION/python-/}" --target="$(cat /etc/version)" --prefix="/app/.heroku/python" 2>/dev/null \
-    | tar xzf - -C .heroku/python &>/dev/null ; then
+  if ! "$BIN_DIR/download-python-runtime" \
+    "$PYTHON_VERSION" \
+    .heroku/python \
+    /app/.heroku/python &>/dev/null ; then
     puts-warn "Requested runtime ($PYTHON_VERSION) is not available or failed to compile."
     exit 1
   fi
