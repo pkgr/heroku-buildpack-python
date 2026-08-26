@@ -156,9 +156,10 @@ else
   # Prepare destination directory.
   mkdir -p .heroku/python
 
-  if ! ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null \
-    barebuild.com compile python --version="${PYTHON_VERSION/python-/}" --target="$(cat /etc/version)" --prefix="/app/.heroku/python" 2>/dev/null \
-    | tar xzf - -C .heroku/python &>/dev/null ; then
+  if ! "$BIN_DIR/download-python-runtime" \
+    "$PYTHON_VERSION" \
+    .heroku/python \
+    /app/.heroku/python &>/dev/null ; then
     puts-warn "Requested runtime ($PYTHON_VERSION) is not available or failed to compile."
     exit 1
   fi

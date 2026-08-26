@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -eo pipefail
+
+runtime="${1:?runtime is required}"
+destination="${2:?destination is required}"
+prefix="${3:?prefix is required}"
+
+: "${BUILDCURL_URL:?BUILDCURL_URL is required}"
+
+curl --get --fail --location --silent --show-error \
+  "$BUILDCURL_URL" \
+  --data-urlencode "recipe=python" \
+  --data-urlencode "version=${runtime#python-}" \
+  --data-urlencode "target=$(cat /etc/version)" \
+  --data-urlencode "prefix=$prefix" \
+  | tar xzf - -C "$destination"
