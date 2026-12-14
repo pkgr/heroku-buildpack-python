@@ -1,23 +1,28 @@
 #!/usr/bin/env bash
-# bin/release <build-dir>
+# Usage: bin/release <build-dir>
+# See: https://devcenter.heroku.com/articles/buildpack-api
 
-BIN_DIR=$(cd $(dirname $0); pwd) # absolute path
-BUILD_DIR=$1
+set -euo pipefail
+shopt -s inherit_errexit
 
-MANAGE_FILE=$(cd $BUILD_DIR && find . -maxdepth 3 -type f -name 'manage.py' | head -1)
-MANAGE_FILE=${MANAGE_FILE:2}
+BUILD_DIR="${1}"
 
-cat <<EOF
----
-config_vars:
+# The absolute path to the root of the buildpack.
+BUILDPACK_DIR=$(cd "$(dirname "$(dirname "${BASH_SOURCE[0]}")")" && pwd)
 
-EOF
+# Unfortunately the build system doesn't source the `export` script before
+# running `bin/release`, so we have to do so manually to ensure the buildpack
+# Python is used by `is_module_available` instead of system Python.
+# shellcheck source=/dev/null
+source "${BUILDPACK_DIR}/export"
 
+source "${BUILDPACK_DIR}/bin/utils"
 
-if [[ $MANAGE_FILE ]]; then
-cat <<EOF
-
-addons:
-  - heroku-postgresql
-EOF
+# shellcheck disable=SC2310 # TODO: This function is invoked in an '&&' condition so set -e will be disabled.
+if [[ -f "${BUILD_DIR}/manage.py" ]] && is_module_available 'django' && is_module_available 'psycopg2'; then
+	cat <<-'EOF'
+		---
+		addons:
+		  - heroku-postgresql
+	EOF
 fi

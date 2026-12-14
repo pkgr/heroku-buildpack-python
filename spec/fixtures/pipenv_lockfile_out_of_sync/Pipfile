@@ -1,0 +1,10 @@
+[[source]]
+url = "https://pypi.org/simple"
+verify_ssl = true
+name = "pypi"
+
+[packages]
+# This dependency isn't in the lockfile.
+urllib3 = "*"
+
+[dev-packages]

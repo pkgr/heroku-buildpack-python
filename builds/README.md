@@ -1,31 +1,13 @@
 # Python Buildpack Binaries
 
+The binaries for this buildpack are built on GitHub Actions, inside Docker containers based on the Heroku stack image.
 
-To get started with it, create an app on Heroku inside a clone of this repository, and set your S3 config vars:
+Users with suitable repository access can trigger builds by:
 
-    $ heroku create --buildpack https://github.com/heroku/heroku-buildpack-python#not-heroku
-    $ heroku config:set WORKSPACE_DIR=builds
-    $ heroku config:set AWS_ACCESS_KEY_ID=<your_aws_key>
-    $ heroku config:set AWS_SECRET_ACCESS_KEY=<your_aws_secret>
-    $ heroku config:set S3_BUCKET=<your_s3_bucket_name>
-
-
-Then, shell into an instance and run a build by giving the name of the formula inside `builds`:
-
-    $ heroku run bash
-    Running `bash` attached to terminal... up, run.6880
-    ~ $ bob build runtimes/python-2.7.6
-
-    Fetching dependencies... found 2:
-      - libraries/sqlite
-
-    Building formula runtimes/python-2.7.6:
-        === Building Python 2.7.6
-        Fetching Python v2.7.6 source...
-        Compiling...
-
-If this works, run `bob deploy` instead of `bob build` to have the result uploaded to S3 for you.
-
-To speed things up drastically, it'll usually be a good idea to `heroku run bash --size PX` instead.
-
-Enjoy :)
+1. Navigating to the [Build and upload Python runtime](https://github.com/heroku/heroku-buildpack-python/actions/workflows/build_python_runtime.yml) workflow.
+2. Opening the "Run workflow" prompt.
+3. Entering the desired Python version.
+4. Optionally selecting a single stack via the "Stack version(s)" dropdown (defaults to building for all stacks).
+5. Optionally checking the "Build archives but skip uploading to S3 (dry run)" checkbox (if testing).
+6. Optionally checking the "Rebuild archives that already exist on S3" checkbox (otherwise any archives that already exist on S3 are skipped).
+7. Clicking "Run workflow".

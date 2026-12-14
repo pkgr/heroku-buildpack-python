@@ -1,49 +1,50 @@
-shopt -s extglob
-
-old-platform() {
-  if grep -qi 'InsecurePlatformWarning' "$WARNINGS_LOG"; then
-    echo
-    puts-warn "Hello! It looks like your application is using an outdated version of Python."
-    puts-warn "This caused the security warning you saw above during the 'pip install' step."
-    puts-warn "We recommend '$RECOMMENDED_PYTHON_VERSION', which you can specify in a 'runtime.txt' file."
-    puts-warn "  -- Much Love, Heroku."
-  fi
-}
-
-pylibmc-missing() {
-  if grep -qi 'fatal error: libmemcached/memcached.h: No such file or directory' "$WARNINGS_LOG"; then
-    echo
-    puts-warn "Hello! There was a problem with your build related to libmemcache."
-    puts-warn "The Python library 'pylibmc' must be explicitly specified in 'requirements.txt' in order to build correctly."
-    puts-warn "Once you do that, everything should work as expected.   -- Much Love, Heroku."
-  fi
-}
-
-scipy-included() {
-  if grep -qi 'running setup.py install for scipy' "$WARNINGS_LOG"; then
-    echo
-    puts-warn "Hello! It looks like you're trying to use scipy on Heroku."
-    puts-warn "Unfortunately, at this time, we do not directly support this library."
-    puts-warn "There is, however, a buildpack available that makes it possible to use it on Heroku."
-    puts-warn "You can learn more here:  https://devcenter.heroku.com/articles/python-c-deps"
-    puts-warn "Sorry for the inconvenience.   -- Much Love, Heroku."
-  fi
-}
-
-distribute-included() {
-  if grep -qi 'Running setup.py install for distribute' "$WARNINGS_LOG"; then
-    echo
-    puts-warn "Hello! Your requirements.txt file contains the distribute package."
-    puts-warn "This library is automatically installed by Heroku and shouldn't be in"
-    puts-warn "Your requirements.txt file. This can cause unexpected behavior."
-    puts-warn "  -- Much Love, Heroku."
-  fi
-}
+#!/usr/bin/env bash
 
 show-warnings() {
-  old-platform
-  pylibmc-missing
-  scipy-included
-  distribute-included
-}
+	local install_log="${1}"
 
+	if grep -qi 'Could not find gdal-config' "${install_log}"; then
+		output::error <<-'EOF'
+			Error: Package installation failed since the GDAL library wasn't found.
+
+			For GDAL, GEOS and PROJ support, use the Geo buildpack alongside the Python buildpack:
+			https://github.com/heroku/heroku-geo-buildpack
+		EOF
+		build_data::set_string "failure_detail" "Could not find gdal-config"
+	elif grep -qi 'sqlite3.h: No such file or directory' "${install_log}"; then
+		output::error <<-'EOF'
+			Error: Package installation failed since SQLite headers weren't found.
+
+			The Python buildpack no longer installs the SQLite headers
+			package since most apps don't require it.
+
+			If you're trying to install the `pysqlite3` package, we
+			recommend using the virtually identical `sqlite3` module in
+			Python's standard library instead:
+			https://docs.python.org/3/library/sqlite3.html
+
+			To do this:
+			1. Remove the `pysqlite3` package from your dependencies.
+			2. Replace any `pysqlite3` imports in your app with `sqlite3`.
+
+			Alternatively, if you can't use the `sqlite3` stdlib module,
+			update your `pysqlite3` package to 0.6.0 or newer, since the
+			newer versions are published with pre-compiled wheels and so
+			don't need the SQLite headers to be installed.
+		EOF
+		build_data::set_string "failure_detail" "sqlite3.h: No such file or directory"
+	elif grep -qi 'Please use pip<24.1 if you need to use this version' "${install_log}"; then
+		output::error <<-'EOF'
+			Error: One of your dependencies contains broken metadata.
+
+			Newer versions of pip reject packages that use invalid versions
+			in their metadata (such as Celery older than v5.2.1).
+
+			Try upgrading to a newer version of the affected package.
+
+			For more help, see:
+			https://devcenter.heroku.com/changelog-items/3073
+		EOF
+		build_data::set_string "failure_detail" "Please use pip<24.1 if you need to use this version"
+	fi
+}
