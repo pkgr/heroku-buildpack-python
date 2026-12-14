@@ -7,7 +7,11 @@ prefix="${3:?prefix is required}"
 
 buildcurl_url="${BUILDCURL_URL:-https://buildcurl.com}"
 
-curl --get --fail --location --silent --show-error \
+# pkgr images that carry their own compiler serve the request locally.
+downloader=curl
+[[ -x /opt/pkgr/buildcurl/fetch ]] && downloader=/opt/pkgr/buildcurl/fetch
+
+"$downloader" --get --fail --location --silent --show-error \
   "$buildcurl_url" \
   --data-urlencode "recipe=python" \
   --data-urlencode "version=${runtime#python-}" \
