@@ -43,7 +43,7 @@ build_data::setup
 
 trap 'utils::err_trap' ERR
 
-checks::ensure_supported_stack "${STACK:?"Required env var STACK isn't set"}"
+STACK="${STACK:-pkgr}"
 checks::duplicate_python_buildpack "${BUILD_DIR}"
 
 # Exported for use in subshells, such as the steps run via sub_env.
@@ -214,7 +214,7 @@ build_data::set_duration "dependencies_install_duration" "${dependencies_install
 # Support for NLTK corpora.
 nltk_downloader_start_time=$(build_data::current_unix_realtime)
 # TODO: Migrate this script to functions under `lib/` and stop running it in a subshell.
-"${BUILDPACK_DIR}/bin/steps/nltk"
+# pkgr: skipped
 build_data::set_duration "nltk_downloader_duration" "${nltk_downloader_start_time}"
 
 # Django collectstatic support.
@@ -242,12 +242,6 @@ set_default_env PYTHONPATH "\${HOME}"
 
 # Python expects to be in /app, if at runtime, it is not, set
 # up symlinks… this can occur when the subdir buildpack is used.
-cat <<EOT >>"${PROFILE_PATH}"
-if [[ \$HOME != "/app" ]]; then
-    mkdir -p /app/.heroku
-    ln -nsf "\$HOME/.heroku/python" /app/.heroku/python
-fi
-EOT
 
 # When dependencies are installed in editable mode, the package manager/build backend creates `.pth`
 # (and related) files in site-packages, which contain absolute path references to the actual location
@@ -291,9 +285,6 @@ EOT
 #  - `_<name>_editable_loader.py` (meson-python)
 if [[ "${BUILD_DIR}" != "/app" ]]; then
 	find .heroku/python/lib/python*/site-packages/ -maxdepth 1 -type f -and \( -name '*.pth' -or -name '*editable*.py' \) -exec sed -i -e "s#${BUILD_DIR}/.heroku/python#/app/.heroku/python#" {} \+
-	cat <<-EOT >>"${PROFILE_PATH}"
-		find .heroku/python/lib/python*/site-packages/ -maxdepth 1 -type f -and \( -name '*.pth' -or -name '*editable*.py' \) -exec sed -i -e 's#${BUILD_DIR}#/app#' {} \+
-	EOT
 fi
 
 # Install sane-default script for $WEB_CONCURRENCY and $FORWARDED_ALLOW_IPS.

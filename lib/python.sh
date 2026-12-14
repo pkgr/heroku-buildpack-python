@@ -24,39 +24,17 @@ function python::install() {
 
 		mkdir -p "${install_dir}"
 
-		# Calculating the Ubuntu version from the stack name saves having to shell out to `lsb_release`.
-		local ubuntu_version="${stack/heroku-/}.04"
-		local arch
-		arch=$(dpkg --print-architecture)
-		# e.g.: https://heroku-buildpack-python.s3.dualstack.us-east-1.amazonaws.com/python-3.14.0-ubuntu-24.04-amd64.tar.zst
-		local python_url="${S3_BASE_URL}/python-${python_full_version}-ubuntu-${ubuntu_version}-${arch}.tar.zst"
+		local python_url="the pkgr toolchain compiler"
 
 		local error_log
 		error_log=$(mktemp)
 
 		# shellcheck disable=SC2310 # This function is invoked in an 'if' condition so set -e will be disabled.
 		if ! {
-			{
-				# We set max-time for improved UX/metrics for hanging downloads compared to relying on the build
-				# system timeout. We don't use `--speed-limit` since it gives worse error messages when used with
-				# retries and piping to tar. The Python archives are ~10 MB so only take ~1s to download on Heroku,
-				# so we set low timeouts to reduce delays before retries. However, we allow customising the timeouts
-				# to support non-Heroku environments that may be far from `us-east-1` or have a slower connection.
-				# We use `--no-progress-meter` rather than `--silent` so that retry status messages are printed.
-				curl \
-					--connect-timeout "${CURL_CONNECT_TIMEOUT:-3}" \
-					--fail \
-					--max-time "${CURL_TIMEOUT:-60}" \
-					--no-progress-meter \
-					--retry-max-time "${CURL_TIMEOUT:-60}" \
-					--retry 5 \
-					--retry-connrefused \
-					"${python_url}" \
-					| tar \
-						--directory "${install_dir}" \
-						--extract \
-						--zstd
-			} \
+			"${BUILDPACK_DIR}/bin/download-python-runtime" \
+				"python-${python_full_version}" \
+				"${install_dir}" \
+				/app/.heroku/python \
 				|& tee "${error_log}" \
 				|& output::indent
 		}; then
